@@ -1,9 +1,12 @@
 package com.ruchicodes.orderservice.service;
 
+import com.ruchicodes.orderservice.client.ProductFeignClient;
+//import com.ruchicodes.orderservice.client.ProductRestClient;
 import com.ruchicodes.orderservice.dto.request.OrderItemRequest;
 import com.ruchicodes.orderservice.dto.request.OrderRequest;
 import com.ruchicodes.orderservice.dto.response.OrderItemResponse;
 import com.ruchicodes.orderservice.dto.response.OrderResponse;
+import com.ruchicodes.orderservice.dto.response.ProductResponse;
 import com.ruchicodes.orderservice.entity.Order;
 import com.ruchicodes.orderservice.entity.OrderItem;
 import com.ruchicodes.orderservice.enums.OrderStatus;
@@ -22,6 +25,8 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class OrderService {
     private final OrderRepository orderRepository;
+//    private final ProductRestClient productRestClient;
+    private final ProductFeignClient productFeignClient;
 
     @Transactional
     public OrderResponse createOrder(OrderRequest request){
@@ -33,12 +38,15 @@ public class OrderService {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (OrderItemRequest itemRequest:request.items()){
+
+            ProductResponse product = productFeignClient.getProductById(itemRequest.productId());
             OrderItem item = new OrderItem();
+
             item.setProductId(itemRequest.productId());
             item.setQuantity(itemRequest.quantity());
-            item.setUnitPrice(itemRequest.unitPrice());
-            BigDecimal lineTotal = itemRequest.unitPrice()
-                    .multiply(BigDecimal.valueOf(itemRequest.quantity()));
+            BigDecimal unitPrice = product.price();
+            BigDecimal lineTotal =unitPrice.multiply(BigDecimal.valueOf(itemRequest.quantity()));
+            item.setUnitPrice(unitPrice);
             item.setLineTotal(lineTotal);
             order.addItem(item);
 
